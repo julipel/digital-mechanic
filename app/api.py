@@ -14,6 +14,7 @@
 - POST /api/diagnose                    — кнопка «Получить результат диагностики»: новый диалог
                                           и ход агента (SSE). Что вызвать — решает агент (F5);
 - POST /api/chat                        — сообщение механика в диалоге (SSE);
+  у обоих — лимит ходов агента на IP и на стенд в сутки (app/limits.py): сверх лимита 429;
 - POST /api/tickets/{draft_id}/confirm  — кнопка «Отправить в ТОиР»: id + хэш показанного черновика;
 - POST /api/tickets/{draft_id}/cancel   — «Отмена»;
 - GET  /api/manuals/{doc_id}/pages/{n}.png — картинка одной страницы: только из ссылок, выданных
@@ -39,6 +40,7 @@ from app.integrations.errors import BadRequest, IntegrationError, NotDelivered, 
 from app.integrations.fleet import Fleet, Vehicle, fault_titles
 from app.integrations.ml_client import DiagnosticsService
 from app.integrations.toir_client import TicketService
+from app.limits import AgentLimiter
 from app.policy.fleet_status import STATUS_RU, STATUSES, status_history, status_since, vehicle_status
 from app.policy.tickets import TicketError, cancel_draft, confirm_draft
 from app.policy.trend import vehicle_trend
@@ -64,6 +66,7 @@ class Services:
     manuals_fn: Callable[[str], list[str]] | None = None
     conversations: ConversationStore = field(default_factory=ConversationStore)
     page_limiter: RateLimiter | None = None
+    agent_limiter: AgentLimiter | None = None
     busy: set[str] = field(default_factory=set)       # диалоги, по которым идёт ход
     # (doc_id, pdf_page) из ссылок и источников, выданных кодом; в памяти процесса
     cited_pages: set[tuple[str, int]] = field(default_factory=set)
@@ -205,9 +208,17 @@ def build_router(services: Services) -> APIRouter:
         return Response(body.encode("utf-8"), media_type="text/csv; charset=utf-8",
                         headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
-    def stream(conv: Conversation, text: str, scenario: str) -> StreamingResponse:
+    def stream(conv: Conversation, text: str, scenario: str, request: Request) -> StreamingResponse:
         if conv.conversation_id in services.busy:
             raise HTTPException(409, "Предыдущий запрос ещё выполняется")
+        # Лимит — после проверок машины и диалога: ошибочный запрос лимит не тратит.
+        limiter = services.agent_limiter
+        denied = limiter.check(_client_key(request)) if limiter is not None else None
+        if denied is not None:
+            scope, message = denied
+            log_event(s.db_path, "rate_limited", vehicle_id=conv.vehicle_id, session_id=conv.session_id,
+                      data={"scope": scope, "scenario": scenario})
+            raise HTTPException(429, message)
         deps = services.deps()
         request_id = request_id_var.get()
 
@@ -251,17 +262,18 @@ def build_router(services: Services) -> APIRouter:
         return services.conversations.create(vehicle_id, session_id)
 
     @router.post("/diagnose")
-    def diagnose(body: DiagnoseIn):
-        return stream(new_conversation(body.vehicle_id, body.session_id), DIAGNOSE_REQUEST, "explain")
+    def diagnose(body: DiagnoseIn, request: Request):
+        return stream(new_conversation(body.vehicle_id, body.session_id), DIAGNOSE_REQUEST, "explain", request)
 
     @router.post("/chat")
-    def chat(body: ChatIn):
+    def chat(body: ChatIn, request: Request):
         if body.conversation_id is None:
-            return stream(new_conversation(body.vehicle_id, body.session_id), body.message, body.scenario)
+            return stream(new_conversation(body.vehicle_id, body.session_id), body.message, body.scenario,
+                          request)
         conv = services.conversations.get(body.conversation_id)
         if conv is None:
             raise HTTPException(404, "Диалог не найден — выберите машину заново")
-        return stream(conv, body.message, body.scenario)
+        return stream(conv, body.message, body.scenario, request)
 
     @router.post("/tickets/{draft_id}/confirm")
     async def confirm(draft_id: str, body: ConfirmIn):

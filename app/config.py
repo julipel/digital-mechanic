@@ -70,6 +70,12 @@ class Settings(BaseSettings):
     page_render_dpi: int = 110
     page_rate_per_minute: int = 30     # картинок страниц на одну сессию интерфейса в минуту
 
+    # Лимит ходов агента (кнопка диагностики и сообщения в чате) — открытый демо-стенд
+    # не должен тратить ключ без меры. 0 — лимит выключен (app/limits.py).
+    agent_rate_per_minute: int = 10    # на один IP
+    agent_rate_per_hour: int = 40      # на один IP
+    agent_daily_limit: int = 300       # на весь стенд, сутки по UTC
+
     @field_validator("kb_dir", "index_dir", "db_path", "vehicles_path", "fault_types_path", "config_dir",
                      "page_cache_dir", mode="before")
     @classmethod

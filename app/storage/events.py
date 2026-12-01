@@ -24,7 +24,7 @@ EVENT_TYPES = frozenset({
     "diagnose_called", "diagnose_result", "injection_detected", "ml_inconsistent",
     "tool_called", "search_results", "trend_computed", "answer_sent",
     "ticket_draft", "ticket_rejected", "ticket_confirmed", "ticket_created", "toir_error",
-    "error",
+    "rate_limited", "error",
 })
 
 SCENARIOS = frozenset({"explain", "question", "ticket", "indexing"})

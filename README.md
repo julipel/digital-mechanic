@@ -135,6 +135,7 @@ sh scripts/run_local.sh
 | `VEHICLES_PATH`, `FAULT_TYPES_PATH`, `CONFIG_DIR`, `DB_PATH` | данные парка, справочник кодов, конфигурация, SQLite |
 | `APP_PASSWORD`, `AUTH_DISABLED` | доступ к интерфейсу (пустой пароль — всё, кроме `/health`, отвечает 503) |
 | `PAGE_RENDER_DPI`, `PAGE_RATE_PER_MINUTE`, `PAGE_CACHE_DIR` | просмотр страницы руководства: одна страница PNG, лимит частоты |
+| `AGENT_RATE_PER_MINUTE`, `AGENT_RATE_PER_HOUR`, `AGENT_DAILY_LIMIT` | лимит ходов агента: на IP в минуту и в час, на стенд в сутки (по умолчанию 10 / 40 / 300; 0 — выключен); сверх лимита — 429 и сообщение в чате |
 
 ## Как заменить заглушки рабочими сервисами
 

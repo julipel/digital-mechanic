@@ -17,6 +17,7 @@ from app.config import Settings, check_agent_api, get_settings
 from app.integrations.fleet import get_fleet
 from app.integrations.ml_client import HttpMlClient
 from app.integrations.toir_client import HttpToirClient
+from app.limits import AgentLimiter
 from app.retrieval.pages import RateLimiter
 from app.retrieval.search import load_expansions, search as default_search
 from app.storage.events import new_request_id, request_id_var
@@ -47,6 +48,8 @@ def create_app(settings: Settings | None = None, http_transport: httpx.AsyncBase
         search_fn=search_fn or default_search,
         manuals_fn=manuals_fn,
         page_limiter=RateLimiter(settings.page_rate_per_minute),
+        agent_limiter=AgentLimiter(settings.agent_rate_per_minute, settings.agent_rate_per_hour,
+                                   settings.agent_daily_limit),
     )
     app.state.services = services
     app.include_router(build_router(services))
