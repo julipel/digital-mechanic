@@ -243,7 +243,8 @@ tests/
   Локально: `C:/Users/jpel4/Digital_mechanic_kb` и `C:/Users/jpel4/Digital_mechanic_index`.
   Без KB_DIR тесты по настоящей базе пропускаются (маркеры needs_kb / needs_index в tests/conftest.py)
 - Индекс: `python scripts/build_index.py` (KB_DIR → INDEX_DIR); распознавание сканов: `python scripts/ocr_scans.py`
-- Доступ: `APP_PASSWORD` в .env; локально можно `AUTH_DISABLED=1` (на стенде — никогда)
+- Доступ: `APP_PASSWORD` в .env; локально можно `AUTH_DISABLED=1`. После хакатона (с 01.12)
+  стенд открыт без пароля: `AUTH_DISABLED: "1"` в docker-compose.server.yml
 - Оценка поиска: `python -m eval.run_eval` (дописывает eval/history.csv);
   `--bm25-only` — без эмбеддингов, `--no-history` — не писать историю
 - Запуск без Docker: `scripts/run_local.ps1` / `scripts/run_local.sh`

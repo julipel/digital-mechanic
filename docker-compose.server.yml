@@ -3,7 +3,7 @@ services:
   mechanic-web:
     networks: [internal, public]
     environment:
-      AUTH_DISABLED: "0"   # на стенде вход по паролю всегда, даже если в .env стоит 1
+      AUTH_DISABLED: "1"   # после хакатона стенд открыт как демо портфолио, без пароля
 
 networks:
   public:
